@@ -1,4 +1,3 @@
-import "./config";
 import { Pool } from "pg";
 import { createApp } from "./app";
 import { required } from "./config";

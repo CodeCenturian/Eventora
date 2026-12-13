@@ -80,4 +80,4 @@ The Git history includes failing tests, passing implementations, a Postgres regr
 - **OpenAI Codex** drafted and ran the API tests, implemented the Express routes and SQL migrations, built the React screens, and followed Neon's official setup guide to configure the development branch and Codex integration. It also ran the browser checks, captured screenshots, and drafted this documentation.
 - **Reflection** — AI accelerated setup and implementation, but live verification exposed a problem the request tests missed. Running the suite on Postgres surfaced a parameter type mismatch in a booking insert. The failing database test and its fix are recorded as separate commits. The Neon rerun also showed why database integration tests need enough time for network round trips.
 
-The assessment requires complete conversation exports or share links in [prompts/](prompts/README.md).
+Before submitting, create `prompts/` and add the original conversation exports or share links for the initial ChatGPT setup and the Codex implementation session.
