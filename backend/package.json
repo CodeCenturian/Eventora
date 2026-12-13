@@ -8,6 +8,8 @@
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "db:migrate": "tsx src/migrate.ts",
+    "db:seed": "tsx src/setup.ts seed",
+    "admin:promote": "tsx src/setup.ts promote",
     "build": "tsc",
     "test:watch": "vitest"
   },

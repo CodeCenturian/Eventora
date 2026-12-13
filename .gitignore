@@ -6,6 +6,8 @@ node_modules/
 .env.*
 !.env.example
 !.env.test.example
+.neon
+*.bundle
 
 # Build output
 dist/
