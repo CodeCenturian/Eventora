@@ -1,6 +1,9 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import app from "../../src/app";
+import { Pool } from "pg";
+import { createApp } from "../../src/app";
+
+const app = createApp(new Pool(), "validation-test-only");
 
 describe("authentication request validation", () => {
     it("rejects invalid registration before accessing the database", async () => {
