@@ -18,9 +18,16 @@ export async function api(path, { token, method = "GET", body, signal } = {}) {
 }
 
 export const categories = {
-    concert: "Concert", conference: "Conference", sports: "Sports", theatre: "Theatre",
+    concert: "Concert",
+    conference: "Conference",
+    sports: "Sports",
+    theatre: "Theatre",
 };
-export const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+export const money = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+});
 export const eventDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 export const upcoming = startsAt => new Date(startsAt).getTime() > Date.now();
 
