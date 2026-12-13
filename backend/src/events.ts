@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from "express";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { requireAdmin } from "./auth";
+import { bookTickets } from "./bookings";
 import { hasPgCode, HttpError } from "./http";
 
 const category = z.enum(["concert", "conference", "sports", "theatre"]);
@@ -38,7 +39,7 @@ const filters = z.object({
 );
 
 const columns = `id, event_code AS "eventCode", name, venue, category, starts_at AS "startsAt",
-    price_cents::float8 / 100 AS "ticketPrice", seats_available AS "seatsAvailable"`;
+    price_cents::float8 / 100 AS "ticketPrice", seats_available::float8 AS "seatsAvailable"`;
 const active = "deleted_at IS NULL";
 
 function cents(value: number | undefined) {
@@ -68,6 +69,7 @@ export function eventRoutes(pool: Pool, auth: RequestHandler) {
     };
     router.get("/", list);
     router.get("/search", list);
+    router.post("/:id/book", bookTickets(pool));
 
     router.post("/", requireAdmin, async (request, response) => {
         const input = event.parse(request.body ?? {});
@@ -107,14 +109,10 @@ export function eventRoutes(pool: Pool, auth: RequestHandler) {
         const { seats: added } = z.object({ seats: seats.min(1) }).parse(request.body ?? {});
         const { rows: [updated] } = await pool.query(
             `UPDATE events SET seats_available = seats_available + $2
-             WHERE id = $1 AND ${active} AND seats_available <= 2147483647 - $2 RETURNING ${columns}`,
+             WHERE id = $1 AND ${active} RETURNING ${columns}`,
             [id, added],
         );
-        if (!updated) {
-            const { rowCount } = await pool.query(`SELECT 1 FROM events WHERE id = $1 AND ${active}`, [id]);
-            if (!rowCount) throw new HttpError(404, "Event not found.");
-            throw new HttpError(409, "The seat limit would be exceeded.");
-        }
+        if (!updated) throw new HttpError(404, "Event not found.");
         response.json(updated);
     });
 
