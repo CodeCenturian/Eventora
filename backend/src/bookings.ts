@@ -1,26 +1,12 @@
 import { Router, type RequestHandler } from "express";
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import { z } from "zod";
+import { inTransaction } from "./db";
 import { HttpError } from "./http";
 
 const ticketRequest = z.object({ tickets: z.number().int().min(1).max(2147483647) });
 const bookingColumns = `b.id, b.user_id AS "userId", b.event_id AS "eventId", b.tickets,
     b.total_cents::float8 / 100 AS "totalPrice", b.booked_at AS "bookedAt", b.status`;
-
-async function transaction<T>(pool: Pool, operation: (client: PoolClient) => Promise<T>) {
-    const client = await pool.connect();
-    try {
-        await client.query("BEGIN");
-        const result = await operation(client);
-        await client.query("COMMIT");
-        return result;
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-    } finally {
-        client.release();
-    }
-}
 
 export function bookTickets(pool: Pool): RequestHandler {
     return async (request, response) => {
@@ -28,7 +14,7 @@ export function bookTickets(pool: Pool): RequestHandler {
         const { tickets } = ticketRequest.parse(request.body ?? {});
         const userId = response.locals.user.id;
 
-        const booking = await transaction(pool, async client => {
+        const booking = await inTransaction(pool, async client => {
             const { rows: [event] } = await client.query(
                 `SELECT starts_at, price_cents, seats_available FROM events
                  WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, [eventId],
@@ -66,7 +52,7 @@ export function bookingRoutes(pool: Pool, auth: RequestHandler) {
     router.post("/:id/cancel", async (request, response) => {
         const id = z.uuid().parse(request.params.id);
         const userId = response.locals.user.id;
-        const booking = await transaction(pool, async client => {
+        const booking = await inTransaction(pool, async client => {
             const { rows: [record] } = await client.query(
                 "SELECT event_id, tickets, status FROM bookings WHERE id = $1 AND user_id = $2 FOR UPDATE", [id, userId],
             );

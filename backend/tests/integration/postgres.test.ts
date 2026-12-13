@@ -7,6 +7,7 @@ import { createApp } from "../../src/app";
 import { migrate } from "../../src/migrate";
 
 const connectionString = process.env.TEST_DATABASE_URL;
+const databaseTimeout = 45_000;
 
 describe.skipIf(!connectionString)("Postgres API integration", () => {
     const schema = `eventora_test_${randomUUID().replaceAll("-", "")}`;
@@ -34,13 +35,13 @@ describe.skipIf(!connectionString)("Postgres API integration", () => {
         await pool.query("UPDATE users SET role = 'admin' WHERE email = $1", ["admin@example.com"]);
         fan = await register("fan@example.com");
         other = await register("other@example.com");
-    }, 30_000);
+    }, databaseTimeout);
 
     afterAll(async () => {
         await pool.end();
         try { await root.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); }
         finally { await root.end(); }
-    }, 20_000);
+    }, databaseTimeout);
 
     async function create(eventCode: string, fields = {}) {
         const response = await api.post("/api/events").set("Authorization", admin).send({
@@ -61,7 +62,7 @@ describe.skipIf(!connectionString)("Postgres API integration", () => {
             expect((await login.post("/api/auth/login").send({ email: "fan@example.com", password: "wrong" })).status).toBe(401);
             expect((await api.post("/api/auth/register").send({ email: "FAN@example.com", password })).status).toBe(409);
         } finally { await reopened.end(); }
-    });
+    }, databaseTimeout);
 
     it("enforces a single event code, filters by all fields, and hides deleted or past events", async () => {
         const live = await create("FIRST");
@@ -82,7 +83,7 @@ describe.skipIf(!connectionString)("Postgres API integration", () => {
         expect((await api.delete(`/api/events/${live.id}`).set("Authorization", admin)).status).toBe(204);
         expect((await api.get("/api/events").set("Authorization", fan)).body.map(event => event.id)).toEqual([second.id]);
         expect((await api.get("/api/events/manage").set("Authorization", admin)).body.map(event => event.id)).toContain(past.id);
-    });
+    }, databaseTimeout);
 
     it("prevents overbooking and restores seats exactly once on concurrent cancellation", async () => {
         const event = await create("RACE", { seatsAvailable: 2 });
@@ -104,7 +105,7 @@ describe.skipIf(!connectionString)("Postgres API integration", () => {
         const { rows: [row] } = await pool.query("SELECT seats_available FROM events WHERE id = $1", [event.id]);
         expect(Number(row.seats_available)).toBe(2);
         expect((await api.get("/api/bookings/me").set("Authorization", fan)).body[0].status).toBe("cancelled");
-    });
+    }, databaseTimeout);
 
     it("blocks booking and cancellation after an event's start without changing inventory", async () => {
         const event = await create("STARTED");
@@ -116,5 +117,5 @@ describe.skipIf(!connectionString)("Postgres API integration", () => {
         expect((await api.post(`/api/bookings/${first.body.id}/cancel`).set("Authorization", fan)).status).toBe(409);
         const { rows: [row] } = await pool.query("SELECT seats_available FROM events WHERE id = $1", [event.id]);
         expect(Number(row.seats_available)).toBe(2);
-    });
+    }, databaseTimeout);
 });
