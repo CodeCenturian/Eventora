@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import "../../src/config";
 import { createApp } from "../../src/app";
-import { migrate } from "../../src/migrate";
+import "../../src/config/env";
+import { migrate } from "../../src/db/migrate";
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const databaseTimeout = 45_000;

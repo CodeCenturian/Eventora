@@ -5,9 +5,9 @@
     "test": "vitest run",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
-    "db:migrate": "tsx src/migrate.ts",
-    "db:seed": "tsx src/setup.ts seed",
-    "admin:promote": "tsx src/setup.ts promote",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed": "tsx src/db/setup.ts seed",
+    "admin:promote": "tsx src/db/setup.ts promote",
     "build": "tsc",
     "test:watch": "vitest"
   },

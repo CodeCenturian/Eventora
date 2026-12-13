@@ -1,10 +1,11 @@
 import express from "express";
 import cors from "cors";
 import type { Pool } from "pg";
-import { authenticate, authRoutes } from "./auth";
-import { eventRoutes } from "./events";
-import { bookingRoutes } from "./bookings";
-import { handleError } from "./http";
+import { authRoutes } from "./auth/routes";
+import { bookingRoutes } from "./bookings/routes";
+import { eventRoutes } from "./events/routes";
+import { authenticate } from "./middleware/auth";
+import { handleError } from "./middleware/errors";
 
 export function createApp(pool: Pool, secret: string) {
     const app = express();
@@ -17,4 +18,3 @@ export function createApp(pool: Pool, secret: string) {
     app.use(handleError);
     return app;
 }
-

@@ -1,8 +1,8 @@
 import { Router, type RequestHandler } from "express";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { inTransaction } from "./db";
-import { HttpError } from "./http";
+import { inTransaction } from "../db/postgres";
+import { HttpError } from "../middleware/errors";
 
 const ticketRequest = z.object({ tickets: z.number().int().min(1).max(2147483647) });
 const bookingColumns = `b.id, b.user_id AS "userId", b.event_id AS "eventId", b.tickets,
@@ -15,16 +15,26 @@ export function bookTickets(pool: Pool): RequestHandler {
         const userId = response.locals.user.id;
 
         const booking = await inTransaction(pool, async client => {
-            const { rows: [event] } = await client.query(
+            const {
+                rows: [event],
+            } = await client.query(
                 `SELECT starts_at, price_cents, seats_available FROM events
-                 WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, [eventId],
+                 WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
+                [eventId],
             );
             if (!event) throw new HttpError(404, "Event not found.");
-            if (event.starts_at.getTime() <= Date.now()) throw new HttpError(409, "This event has already started.");
-            if (tickets > Number(event.seats_available)) throw new HttpError(409, "There are not enough seats available.");
+            if (event.starts_at.getTime() <= Date.now())
+                throw new HttpError(409, "This event has already started.");
+            if (tickets > Number(event.seats_available))
+                throw new HttpError(409, "There are not enough seats available.");
 
-            await client.query("UPDATE events SET seats_available = seats_available - $2 WHERE id = $1", [eventId, tickets]);
-            const { rows: [created] } = await client.query(
+            await client.query("UPDATE events SET seats_available = seats_available - $2 WHERE id = $1", [
+                eventId,
+                tickets,
+            ]);
+            const {
+                rows: [created],
+            } = await client.query(
                 `INSERT INTO bookings AS b (user_id, event_id, tickets, total_cents)
                  VALUES ($1, $2, $3, $4::bigint * $3::integer) RETURNING ${bookingColumns}`,
                 [userId, eventId, tickets, event.price_cents],
@@ -53,18 +63,32 @@ export function bookingRoutes(pool: Pool, auth: RequestHandler) {
         const id = z.uuid().parse(request.params.id);
         const userId = response.locals.user.id;
         const booking = await inTransaction(pool, async client => {
-            const { rows: [record] } = await client.query(
-                "SELECT event_id, tickets, status FROM bookings WHERE id = $1 AND user_id = $2 FOR UPDATE", [id, userId],
+            const {
+                rows: [record],
+            } = await client.query(
+                "SELECT event_id, tickets, status FROM bookings WHERE id = $1 AND user_id = $2 FOR UPDATE",
+                [id, userId],
             );
             if (!record) throw new HttpError(404, "Booking not found.");
             if (record.status === "cancelled") throw new HttpError(409, "This booking is already cancelled.");
 
-            const { rows: [event] } = await client.query("SELECT starts_at FROM events WHERE id = $1 FOR UPDATE", [record.event_id]);
-            if (event.starts_at.getTime() <= Date.now()) throw new HttpError(409, "This event has already started.");
+            const {
+                rows: [event],
+            } = await client.query("SELECT starts_at FROM events WHERE id = $1 FOR UPDATE", [
+                record.event_id,
+            ]);
+            if (event.starts_at.getTime() <= Date.now())
+                throw new HttpError(409, "This event has already started.");
 
-            await client.query("UPDATE events SET seats_available = seats_available + $2 WHERE id = $1", [record.event_id, record.tickets]);
-            const { rows: [cancelled] } = await client.query(
-                `UPDATE bookings AS b SET status = 'cancelled' WHERE id = $1 RETURNING ${bookingColumns}`, [id],
+            await client.query("UPDATE events SET seats_available = seats_available + $2 WHERE id = $1", [
+                record.event_id,
+                record.tickets,
+            ]);
+            const {
+                rows: [cancelled],
+            } = await client.query(
+                `UPDATE bookings AS b SET status = 'cancelled' WHERE id = $1 RETURNING ${bookingColumns}`,
+                [id],
             );
             return cancelled;
         });

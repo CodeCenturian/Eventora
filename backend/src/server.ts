@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 import { createApp } from "./app";
-import { required } from "./config";
+import { required } from "./config/env";
 
 const port = Number(process.env.PORT || 5000);
 const secret = required("JWT_SECRET");
@@ -13,7 +13,9 @@ const server = createApp(pool, secret).listen(port, () => {
 });
 
 function stop() {
-    server.close(() => { void pool.end(); });
+    server.close(() => {
+        void pool.end();
+    });
 }
 process.once("SIGINT", stop);
 process.once("SIGTERM", stop);

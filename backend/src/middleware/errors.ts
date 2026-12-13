@@ -2,13 +2,12 @@ import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 
 export class HttpError extends Error {
-    constructor(public status: number, message: string) {
+    constructor(
+        public status: number,
+        message: string,
+    ) {
         super(message);
     }
-}
-
-export function hasPgCode(error: unknown, code: string) {
-    return typeof error === "object" && error !== null && "code" in error && error.code === code;
 }
 
 export const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
