@@ -40,7 +40,7 @@ export function bookTickets(pool: Pool): RequestHandler {
             await client.query("UPDATE events SET seats_available = seats_available - $2 WHERE id = $1", [eventId, tickets]);
             const { rows: [created] } = await client.query(
                 `INSERT INTO bookings AS b (user_id, event_id, tickets, total_cents)
-                 VALUES ($1, $2, $3, $4::bigint * $3) RETURNING ${bookingColumns}`,
+                 VALUES ($1, $2, $3, $4::bigint * $3::integer) RETURNING ${bookingColumns}`,
                 [userId, eventId, tickets, event.price_cents],
             );
             return created;
