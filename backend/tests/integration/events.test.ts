@@ -25,6 +25,7 @@ describe("event catalogue", () => {
     it("restricts event writes and seat changes to administrators", async () => {
         const { api } = client("user");
         const headers = { Authorization: token() };
+        expect((await api.get("/api/events/manage").set(headers)).status).toBe(403);
         expect((await api.post("/api/events").set(headers)).status).toBe(403);
         expect((await api.put(`/api/events/${id}`).set(headers)).status).toBe(403);
         expect((await api.delete(`/api/events/${id}`).set(headers)).status).toBe(403);

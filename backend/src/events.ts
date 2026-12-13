@@ -69,6 +69,10 @@ export function eventRoutes(pool: Pool, auth: RequestHandler) {
     };
     router.get("/", list);
     router.get("/search", list);
+    router.get("/manage", requireAdmin, async (_request, response) => {
+        const { rows } = await pool.query(`SELECT ${columns} FROM events WHERE ${active} ORDER BY starts_at DESC, id`);
+        response.json(rows);
+    });
     router.post("/:id/book", bookTickets(pool));
 
     router.post("/", requireAdmin, async (request, response) => {
