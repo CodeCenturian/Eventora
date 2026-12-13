@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+import express from "express";
 import { Pool } from "pg";
 import { createApp } from "./app";
 import { required } from "./config/env";
@@ -8,7 +10,10 @@ if (Buffer.byteLength(secret) < 32) throw new Error("JWT_SECRET must be at least
 
 const pool = new Pool({ connectionString: required("DATABASE_URL"), connectionTimeoutMillis: 10_000 });
 pool.on("error", error => console.error("Postgres connection error", error.message));
-const server = createApp(pool, secret).listen(port, () => {
+const app = createApp(pool, secret);
+app.use(express.static(resolve(__dirname, "../../frontend/dist")));
+
+const server = app.listen(port, "0.0.0.0", () => {
     console.log(`Server running on port ${port}`);
 });
 
